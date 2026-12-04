@@ -29,6 +29,7 @@ let timer;
 let activeRecord;
 let worker;
 let hasLoaded = false;
+let unavailable = "";
 let initialFilters = new URLSearchParams(location.hash.slice(1));
 let pendingRecord = initialFilters.get("record");
 let results = { rows: [], total: 0, suggestions: [] };
@@ -306,8 +307,8 @@ function renderResults() {
 function setSavedView(value) {
   showingSaved = value;
   updateSavedCount();
-  if (showingSaved || hasLoaded) renderResults();
-  if (!showingSaved) scheduleSearch();
+  if (showingSaved) renderResults();
+  else scheduleSearch();
 }
 
 function serializeSearch() {
@@ -342,6 +343,20 @@ function showSearchResults() {
   heading.scrollIntoView({block: "start"});
 }
 
+// Invalidate the old page synchronously. Otherwise a quick click can export
+// the previous query under the new search heading or page number.
+function clearSearchPage() {
+  results = {rows: [], total: 0, suggestions: []};
+  $("result-kicker").textContent = "COMPLETED REQUESTS";
+  $("result-title").textContent = query.value.trim() ? "Search results" : "Browse the archive";
+  $("sort-label").hidden = false;
+  $("export-summaries").disabled = true;
+  $("export-summaries").textContent = "Export this page CSV";
+  $("pagination").hidden = true;
+  $("institution-facets").replaceChildren();
+  $("result-list").replaceChildren();
+}
+
 function scheduleSearch(keepPage = false) {
   clearTimeout(timer);
   if (!keepPage) page = 1;
@@ -351,6 +366,9 @@ function scheduleSearch(keepPage = false) {
   $("reset-filters").hidden = filterIds.every(id => !$(id).value);
   ++latestRequest;
   serializeSearch();
+  if (unavailable) return searchError(unavailable);
+  clearSearchPage();
+  $("count").textContent = hasLoaded ? "Searching…" : "Loading the searchable snapshot…";
   timer = setTimeout(sendSearch, 65);
 }
 
@@ -385,9 +403,16 @@ function configure(meta) {
   sendSearch();
 }
 
-function searchError(message) {
+function searchError(message, fatal = false) {
+  if (fatal) {
+    unavailable = message || "The snapshot could not be read.";
+    clearTimeout(timer);
+    worker?.terminate();
+    worker = null;
+  }
+  if (showingSaved) return;
+  clearSearchPage();
   $("count").textContent = "Search index unavailable";
-  $("pagination").hidden = true;
   const panel = element("div", undefined, "empty");
   panel.append(element("h3", "Couldn’t load the search"), element("p", message || "The snapshot could not be read."), button("Retry", () => location.reload(), "primary"), " ", officialLink("Open government search ↗", govSearchUrl(query.value.trim())));
   $("result-list").replaceChildren(panel);
@@ -418,13 +443,14 @@ renderSuggestions();
 
 try {
   worker = new Worker(new URL("./search-worker.js", import.meta.url), { type: "module" });
-  worker.addEventListener("error", () => searchError("The browser could not start the search worker."));
+  worker.addEventListener("error", () => searchError("The browser could not start the search worker.", true));
   worker.addEventListener("message", ({ data }) => {
+    if (unavailable) return;
     if (data.type === "ready") configure(data.meta);
     if (data.type === "progress" && !hasLoaded && !showingSaved) {
       $("count").textContent = `Preparing search · ${number.format(data.loaded)} of ${number.format(data.total)} summaries loaded`;
     }
-    if (data.type === "error" && (data.id == null || data.id === latestRequest)) searchError(data.message);
+    if (data.type === "error" && (data.id == null || data.id === latestRequest)) searchError(data.message, data.id == null);
     if (data.type === "results" && data.id === latestRequest) {
       hasLoaded = true;
       results = data;
@@ -438,5 +464,5 @@ try {
     }
   });
 } catch {
-  searchError("This browser could not start the local search index.");
+  searchError("This browser could not start the local search index.", true);
 }

@@ -29,6 +29,8 @@ The workflow downloads the current official CSV, builds the static app, and publ
 
 The raw `ati-all.csv` is downloaded temporarily during the GitHub Actions build; it is **not committed to this source repository**. The build converts it into compressed JSON shards under `dist/data/`, and publishes those files as part of the **GitHub Pages deployment artifact**. They are publicly served from `https://coolcode.ca/atip/data/` and downloaded by each visitor's browser for local, instant searching.
 
+Changing a search or filter clears the previous page and pauses CSV export until the new results arrive. Saved summaries remain available if the search index fails to load. To exercise this behaviour, install Python Playwright and Chromium and run `python3 tests/search_browser.py`.
+
 The coverage panel shows the completion years and the UTC date when this search snapshot was generated. The [published manifest](https://coolcode.ca/atip/data/manifest.json) gives the full timestamp, record count, coverage, source CSV SHA-256 and shard filenames.
 
 ## Build or refresh
