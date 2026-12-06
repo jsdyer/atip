@@ -21,6 +21,9 @@ class InstitutionPagesTests(unittest.TestCase):
             self.assertIn("2 completed request summaries for New title", page)
             self.assertIn('href="/atip/#institution=abc"', page)
             self.assertIn("Disclosed in part", page)
+            for path in (stage / "institutions").rglob("index.html"):
+                self.assertIn('src="/assets/tool-finder.js"', path.read_text())
+                self.assertIn('href="https://coolcode.ca/atip/"', path.read_text())
             self.assertFalse((stage / "institutions/single").exists())
             self.assertFalse(publish_institutions(stage, tool, metadata, {0: groups[0][:1]}))
             self.assertFalse((stage / "institutions").exists())

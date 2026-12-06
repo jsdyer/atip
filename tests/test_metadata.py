@@ -34,6 +34,13 @@ class DatasetTests(unittest.TestCase):
         self.assertIn('record=tc%2C2012%2C5%2CA-2011-00561', card)
         self.assertEqual(archive_finds({}, institutions), '')
 
+    def test_zero_pages_and_missing_records_are_distinct(self):
+        rows = [[0, 202511, 'A-2025-00018', '', '', 'NE', 0]]
+        card = archive_finds({2025: rows}, [['csa-asc']])
+        self.assertIn('0 pages · No records', card)
+        self.assertNotIn('Bigfoot', card)
+        self.assertIn('/facts/quiz/?topic=atip-requests', card)
+
     def test_snapshot_time_does_not_invent_a_source_modification(self):
         meta = {"total": 24, "minDate": "2021-01", "maxDate": "2022-12",
                 "generatedAtUtc": "2026-11-24T10:00:00Z", "shards": [{"file": "rows-2021-2022.json.gz"}]}

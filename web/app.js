@@ -220,7 +220,10 @@ function openRecord(row) {
   const comments = (row.comments_en || row.comments_fr || "").trim();
   if (comments) blocks.push(element("h3", "Dataset comment"), element("p", comments));
   if (row.umd_number) blocks.push(element("p", `Dataset reference: ${row.umd_number}`, "muted"));
-  $("record-text").replaceChildren(...blocks);
+  const note = hasRelease(row)
+    ? "This is the published request summary. Use the options below to get the released documents."
+    : "This is the published request summary. The institution lists no released package for this entry.";
+  $("record-text").replaceChildren(element("p", note, "muted"), ...blocks);
   const showDraft = action => { $("record-dialog").close(); action(); };
   $("record-actions").replaceChildren(
     button("Draft a follow-up", () => showDraft(() => startDraft(row)), hasRelease(row) ? "secondary" : "primary"),
@@ -235,6 +238,13 @@ function openRecord(row) {
   );
   if (hasRelease(row)) {
     $("record-actions").prepend(button("Request a copy", () => showDraft(() => draftExisting(draftRecord(row))), "primary"));
+    // Only offer a direct archive page when the official comment names this exact request.
+    if (row.owner_org === "lac-bac" && /^A-\d{4}-\d+$/.test(row.request_number)) {
+      const url = "https://telechargerdemandesaicompletees-downloadcompletedatirequests.bac-lac.gc.ca/eng/search/details/" + row.request_number;
+      if ((row.comments_en || "").split(/\s+/).includes(url)) {
+        $("record-actions").prepend(officialLink("Open the archive’s release package ↗", url));
+      }
+    }
   } else {
     $("record-actions").append(officialLink("Check the government listing ↗", govSearchUrl(row.request_number)));
   }
@@ -321,6 +331,15 @@ function serializeSearch() {
   history.replaceState(null, "", hash ? `#${hash}` : location.pathname + location.search);
 }
 
+// Keep the first results close to the filters. Leave the collection open
+// when following one of its links so another request is easy to choose.
+function fitExamples() {
+  const examples = document.querySelector(".finds");
+  if (examples && !pendingRecord) {
+    examples.open = !query.value.trim() && filterIds.every(id => !$(id).value);
+  }
+}
+
 function sendSearch() {
   if (showingSaved || !worker) return;
   const filters = Object.fromEntries(filterIds.map(id => [id, $(id).value]));
@@ -365,6 +384,7 @@ function scheduleSearch(keepPage = false) {
   $("clear-query").hidden = !query.value;
   $("reset-filters").hidden = filterIds.every(id => !$(id).value);
   ++latestRequest;
+  fitExamples();
   serializeSearch();
   if (unavailable) return searchError(unavailable);
   clearSearchPage();
@@ -399,6 +419,7 @@ function configure(meta) {
   }
   if (filterIds.slice(-3).some(id => $(id).value)) document.querySelector(".advanced-filters").open = true;
   initialFilters = new URLSearchParams();
+  fitExamples();
   $("reset-filters").hidden = filterIds.every(id => !$(id).value);
   sendSearch();
 }
@@ -438,7 +459,7 @@ function followSearchLink() {
   if (pendingRecord) history.replaceState(null, "", "#" + params);
 }
 window.addEventListener("hashchange", followSearchLink);
-for (const link of document.querySelectorAll(".finds a")) {
+for (const link of document.querySelectorAll(".find-grid a")) {
   link.addEventListener("click", event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.hash !== location.hash) return;
     event.preventDefault();

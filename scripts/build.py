@@ -11,10 +11,10 @@ import sys
 from html import escape
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
-from urllib.parse import urlencode
 from pathlib import Path
 
 
+from archive_finds import archive_finds
 from institution_pages import publish_institutions
 from search_metadata import add_search_metadata
 
@@ -113,35 +113,6 @@ def read_snapshot(path):
     if not counts_by_date:
         raise ValueError("CSV contains no records")
     return groups, institutions, dispositions, counts_by_date
-
-
-def archive_finds(groups, institutions):
-    choices = {
-        ('tc', 201205, 'A-2011-00561'): ('A briefing note about Santa', 'Transport Canada described the note as humorous.'),
-        ('rcmp-grc', 201612, 'A-2016-06558'): ('Bigfoot in British Columbia', 'Someone asked the RCMP what it had on file about Sasquatch.'),
-        ('pc', 202212, 'A-2022-000131'): ('One beaver dam', 'The request concerned changes to a dam in Cave and Basin Marsh in May 2022.'),
-        ('lac-bac', 201711, 'A-2017-00532'): ('The Shag Harbour incident', 'Library and Archives Canada received a request about the October 1967 incident in Nova Scotia.'),
-    }
-    found = {}
-    for rows in groups.values():
-        for row in rows:
-            key = (institutions[row[0]][0], row[1], row[2])
-            if key in choices:
-                found[key] = row
-    cards = []
-    for key, (title, text) in choices.items():
-        if key not in found:
-            continue
-        org, date, number = key
-        year, month = divmod(date, 100)
-        row = found[key]
-        outcome = {'DA': 'Full disclosure', 'DP': 'Partial disclosure'}.get(row[5], row[5])
-        record = f'{org},{year},{month},{number}'
-        target = '#' + urlencode(dict(q=number, institution=org, year=year, record=record))
-        cards.append(f'<a href="{escape(target)}"><strong>{title}</strong> {text}'
-                     f'<small>{year} · {escape(str(row[6]))} pages · {escape(outcome)}</small></a>')
-    return ('<section class="finds"><h2>What people asked for</h2><div>' + ''.join(cards) +
-            '</div></section>') if cards else ''
 
 
 def build(source, output):
