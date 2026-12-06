@@ -29,10 +29,10 @@ def page(url, title, intro, navigation, body):
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)} · CoolCode</title><meta name="description" content="{escape(intro, quote=True)}">
 <link rel="canonical" href="{escape(url, quote=True)}"><link rel="stylesheet" href="/assets/desk.css">
-<link rel="icon" href="/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="/atip/file.svg">
 <script defer src="/assets/tool-finder.js" referrerpolicy="no-referrer"></script>
 </head><body><a class="skip" href="#main">Skip to results</a>
-<header><div class="bar"><a class="brand" href="/">CoolCode.ca</a><nav>{navigation}</nav></div></header>
+<header><div class="bar"><a class="brand" href="/"><img src="/atip/file.svg" width="36" height="36" alt=""> CoolCode.ca</a><nav>{navigation}</nav></div></header>
 <main id="main"><h1>{escape(title)}</h1><p>{escape(intro)}</p>{body}</main></body></html>"""
 
 
