@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from build import dataset_metadata, build, COLUMNS
+from build import dataset_metadata, build, COLUMNS, archive_finds
 
 
 class DatasetTests(unittest.TestCase):
@@ -25,6 +25,14 @@ class DatasetTests(unittest.TestCase):
             self.assertIn('id="dataset"', page)
             self.assertIn("1 completed federal request summaries", page)
             self.assertTrue((root / "site/data/rows-2021-2022.json.gz").is_file())
+
+    def test_archive_finds_follow_available_records(self):
+        institutions = [['tc', 'Transport Canada']]
+        row = [0, 201205, 'A-2011-00561', '', '', 'DA', 4]
+        card = archive_finds({2012: [row]}, institutions)
+        self.assertIn('4 pages · Full disclosure', card)
+        self.assertIn('record=tc%2C2012%2C5%2CA-2011-00561', card)
+        self.assertEqual(archive_finds({}, institutions), '')
 
     def test_snapshot_time_does_not_invent_a_source_modification(self):
         meta = {"total": 24, "minDate": "2021-01", "maxDate": "2022-12",

@@ -420,6 +420,31 @@ function searchError(message, fatal = false) {
 
 query.value = (initialFilters.get("q") || "").slice(0, 240);
 $("clear-query").hidden = !query.value;
+// Follow record links without loading the full archive a second time.
+function followSearchLink() {
+  if (location.hash && !/^#(?:q|institution|year|record|disposition|language|fromYear|toYear|releasedOnly|sort)=/.test(location.hash)) return;
+  const params = new URLSearchParams(location.hash.slice(1));
+  query.value = (params.get("q") || "").slice(0, 240);
+  pendingRecord = params.get("record");
+  if ($("record-dialog").open) $("record-dialog").close();
+  activeRecord = null;
+  if (!institutionTitles.size) { initialFilters = params; return; }
+  for (const id of [...filterIds, "sort"]) {
+    const select = $(id);
+    select.selectedIndex = 0;
+    if ([...select.options].some(o => o.value === params.get(id))) select.value = params.get(id);
+  }
+  scheduleSearch();
+  if (pendingRecord) history.replaceState(null, "", "#" + params);
+}
+window.addEventListener("hashchange", followSearchLink);
+for (const link of document.querySelectorAll(".finds a")) {
+  link.addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.hash !== location.hash) return;
+    event.preventDefault();
+    followSearchLink();
+  });
+}
 query.addEventListener("input", () => { pendingRecord = null; scheduleSearch(); });
 $("search-form").addEventListener("submit", event => { event.preventDefault(); showSearchResults(); });
 $("clear-query").addEventListener("click", () => { query.value = ""; query.focus(); scheduleSearch(); });
