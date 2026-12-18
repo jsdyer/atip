@@ -8,7 +8,7 @@ WEB = Path(__file__).resolve().parents[1] / 'web'
 
 def asset(route):
     name = route.request.url.split('/')[-1] or 'index.html'
-    if name in ('index.html', 'app.js', 'style.css', 'draft.js', 'storage.mjs', 'export.mjs'):
+    if name in ('index.html', 'app.js', 'style.css', 'draft.js', 'storage.mjs', 'export.mjs', 'copy-log.mjs'):
         route.fulfill(path=WEB / name)
     else:
         route.abort()
@@ -56,6 +56,54 @@ def check(browser):
     with page.expect_download() as download:
         export.click()
     assert 'First' in download.value.path().read_text()
+    # An unsent draft and an ordinary saved row never count as a copy request.
+    expect(page.locator('#export-waiting')).to_be_disabled()
+    page.click('[data-edit-key]')
+    page.fill('#copy-requested', '2025-05-10')
+    page.fill('#copy-followed', '2025-05-09')
+    page.click('#log-form [type=submit]')
+    expect(page.locator('#log-error')).to_contain_text('follow-up')
+    page.fill('#copy-followed', '2025-05-15')
+    page.fill('#copy-reference', 'Private-XYZ')
+    page.fill('#copy-files', 'First.pdf\nSecond.zip')
+    page.click('#log-form [type=submit]')
+    expect(page.locator('#log-totals')).to_contain_text('1 awaiting')
+    expect(page.locator('.copy-panel')).to_contain_text('Private-XYZ')
+    assert 'Private-XYZ' not in page.url and 'First.pdf' not in page.url
+    with page.expect_download() as log:
+        page.click('#export-waiting')
+    assert 'Private-XYZ' in log.value.path().read_text()
+    with page.expect_download() as public:
+        export.click()
+    assert 'Private-XYZ' not in public.value.path().read_text()
+    page.select_option('#log-status', 'waiting')
+    page.click('[data-edit-key]')
+    page.select_option('#copy-status', 'received')
+    page.fill('#copy-finished', '2025-05-16')
+    page.click('#log-form [type=submit]')
+    expect(page.locator('#export-waiting')).to_be_disabled()
+    expect(page.locator('.empty')).to_contain_text('No matching saved records')
+    page.select_option('#log-status', 'received')
+    expect(page.locator('.copy-panel')).to_contain_text('First.pdf')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    page.once('dialog',lambda prompt:prompt.dismiss())
+    page.click('[data-save-key]')
+    expect(page.locator('#saved-count')).to_have_text('1')
+    page.click('[data-edit-key]')
+    page.once('dialog',lambda prompt:prompt.accept())
+    page.click('#log-remove')
+    expect(page.locator('#export-log')).to_be_disabled()
+    expect(page.locator('#saved-count')).to_have_text('1')
+    assert 'Private-XYZ' not in page.evaluate("localStorage.getItem('coolcode:atip:saved-v1')")
+    page.select_option('#log-status', '')
+    page.evaluate("() => { Storage.prototype.setItem=()=>{ throw new Error('quota') }; }")
+    page.click('[data-edit-key]')
+    page.fill('#copy-requested', '2025-06-08')
+    page.fill('#copy-reference', 'Session-only')
+    page.click('#log-form [type=submit]')
+    expect(page.locator('#save-status')).to_contain_text('in this tab only')
+    expect(page.locator('.copy-panel')).to_contain_text('Session-only')
+    assert 'Session-only' not in page.evaluate("localStorage.getItem('coolcode:atip:saved-v1')")
     page.click('#saved')
     expect(export).to_be_disabled()
     expect(page.locator('#result-list')).to_contain_text('Fixture load failed')

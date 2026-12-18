@@ -62,7 +62,31 @@
       <section class="results" id="results" aria-label="Search results">
         <div class="result-head"><div><p class="eyebrow" id="result-kicker">COMPLETED REQUESTS</p><h2 id="result-title" tabindex="-1">Explore records</h2><p id="count" role="status" aria-live="polite">Loading the search index…</p></div><label id="sort-label">Sort by<select id="sort"><option value="relevance">Relevance</option><option value="newest">Newest</option><option value="pages">Most pages</option></select></label></div>
         <div id="institution-facets" class="suggestions" aria-label="Institutions in matching results"></div>
-        <p><button type="button" class="secondary" id="export-summaries" disabled>Export this page CSV</button> <span class="muted hint">Includes bilingual summaries and official record links. Save records across searches to export a shortlist.</span></p>
+        <section id="copy-log" hidden aria-labelledby="copy-title">
+          <div class="log-heading">
+            <h3 id="copy-title">Copy requests</h3>
+            <button class="secondary" id="back-search" type="button">Back to search</button>
+          </div>
+          <p>Already asked for records? Choose <strong>Log a request</strong> on a saved summary. Saving a summary alone leaves it untracked.</p>
+          <div id="log-totals" role="status"></div>
+          <div class="log-grid">
+            <label>Saved institution<select id="log-org"><option value="">All institutions</option></select></label>
+            <label>Show records<select id="log-status">
+              <option value="">All saved records</option>
+              <option value="waiting">Awaiting package</option>
+              <option value="received">Package received</option>
+              <option value="closed">Closed without package</option>
+              <option value="untracked">Untracked</option>
+            </select></label>
+          </div>
+          <div class="log-actions">
+            <button class="primary" type="button" id="export-waiting">Outstanding CSV</button>
+            <button class="secondary" type="button" id="export-log">Full log CSV</button>
+          </div>
+          <p class="hint muted">Both log files use the selected institution, regardless of the status filter. They include private dates, references and filenames. The separate summaries export below omits those details.</p>
+        </section>
+        <p id="save-status" role="status"></p>
+        <p><button type="button" class="secondary" id="export-summaries" disabled>Export this page CSV</button> <span class="muted hint">Includes bilingual summaries and official record links. Choose Saved records to log copy requests or export a shortlist.</span></p>
         <div id="result-list"></div>
         <nav id="pagination" aria-label="Result pages" hidden><button id="previous" type="button" class="ghost">← Previous</button><span id="page-info"></span><button id="next" type="button" class="ghost">Next →</button></nav>
       </section>
@@ -76,6 +100,32 @@
 {{DATASET_SUMMARY}}
 </main>
 <footer class="footer"><div class="wrap"><strong>ATIP Records Explorer</strong><p>Independent research tool. Source: Treasury Board of Canada Secretariat. Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada/" target="_blank" rel="noopener">Open Government Licence – Canada</a>.</p><a href="https://github.com/jsdyer/atip" target="_blank" rel="noopener">Source code ↗</a> <a href="https://coolcode.ca/report/?tool=atip" referrerpolicy="no-referrer">Report an issue</a></div></footer>
+<dialog id="log-dialog" aria-labelledby="log-heading">
+  <form id="log-form" method="dialog" autocomplete="off">
+    <p class="eyebrow">MY COPY REQUEST</p>
+    <h2 id="log-heading">Log a request</h2>
+    <p id="log-record"></p>
+    <div class="log-grid">
+      <label>Current status<select id="copy-status">
+        <option value="waiting">Awaiting package</option>
+        <option value="received">Package received</option>
+        <option value="closed">Closed without package</option>
+      </select></label>
+      <label>Copy requested on<input type="date" required id="copy-requested"></label>
+      <label>Last follow-up (optional)<input type="date" id="copy-followed"></label>
+      <label id="completion"><span id="completion-label">Received on</span><input type="date" id="copy-finished"></label>
+      <label>Your reference (optional)<input type="text" id="copy-reference" spellcheck="false" placeholder="Institution’s reply number"></label>
+    </div>
+    <label>Package filenames (optional)<textarea id="copy-files" spellcheck="false" rows="2" placeholder="One filename per line"></textarea></label>
+    <p class="hint muted">This page never opens or uploads files. Use filenames only. Entries stay unencrypted in this browser, accessible to others on this profile and pages on this site. Nothing is sent to the institution.</p>
+    <p id="log-error" role="alert"></p>
+    <div class="log-actions">
+      <button class="primary" type="submit">Save log entry</button>
+      <button class="secondary" type="button" id="log-cancel">Cancel</button>
+      <button class="ghost" type="button" id="log-remove">Delete entry</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="record-dialog" aria-labelledby="record-heading">
   <div class="record-top"><div><p class="eyebrow" id="record-org"></p><h2 id="record-heading"></h2></div><form method="dialog"><button class="ghost" aria-label="Close record">Close</button></form></div>
   <p id="record-meta" class="muted"></p>

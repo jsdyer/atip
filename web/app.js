@@ -1,3 +1,4 @@
+import { localDay, elapsed, statuses, validate, tracked, logCSV } from "./copy-log.mjs";
 import { readMigrated } from "./storage.mjs";
 import { openDraft, draftExisting } from "./draft.js";
 import { summariesCSV } from "./export.mjs";
@@ -21,6 +22,8 @@ const topics = [
   [/legacy|mainframe|moderniz|technology/i, ["legacy systems", "mainframe", "IT modernization", "technical debt", "systèmes patrimoniaux"]]
 ];
 
+const savedKey = "coolcode:atip:saved-v1";
+let priorSaved = null, storageBlocked = false, editing;
 let saved = readSaved();
 let showingSaved = false;
 let page = 1;
@@ -128,9 +131,147 @@ function excerpt(row) {
 
 function readSaved() {
   try {
-    const stored = JSON.parse(readMigrated(localStorage, "coolcode:atip:saved-v1", "atip-saved-v1") || "[]");
-    return Array.isArray(stored) ? stored.filter(x => x && typeof x.request_number === "string") : [];
-  } catch { return []; }
+    const text = readMigrated(localStorage, savedKey, "atip-saved-v1");
+    priorSaved = text;
+    const stored = JSON.parse(text || "[]");
+    if (!Array.isArray(stored) || !stored.every(x => x && typeof x.request_number === "string")) throw new Error();
+    return stored;
+  } catch {
+    storageBlocked = true;
+    $("save-status").textContent = "Saved records could not be read. Changes will last in this tab only.";
+    return [];
+  }
+}
+
+function persistSaved() {
+  try {
+    if (storageBlocked || localStorage.getItem(savedKey) !== priorSaved) throw new Error();
+    const json = JSON.stringify(saved);
+    localStorage.setItem(savedKey, json);
+    priorSaved = json;
+  } catch {
+    storageBlocked = true;
+    $("save-status").textContent = "Storage unavailable or changed in another tab. Edits are in this tab only. Export before leaving. Earlier stored entries are unchanged.";
+  }
+}
+
+function copyFields() {
+  const waiting = $("copy-status").value === "waiting";
+  $("completion").hidden = waiting;
+  $("copy-finished").disabled = waiting;
+  $("copy-finished").required = !waiting;
+  $("completion-label").textContent = $("copy-status").value === "received" ? "Received on" : "Closed on";
+}
+
+function logEditor(row) {
+  editing = row;
+  const item = row.copyLog;
+  $("log-form").reset();
+  $("log-heading").textContent = item ? "Edit copy request" : "Log a request";
+  $("log-record").textContent = institutionName(row) + " · " + row.request_number;
+  $("log-error").textContent = "";
+  $("log-remove").hidden = !item;
+  $("copy-status").value = item?.status || "waiting";
+  for (const key of ["requested","followed","finished","reference","files"]) {
+    const input = $("copy-" + key);
+    input.value = item?.[key] || "";
+    if (input.type === "date") input.max = localDay();
+  }
+  copyFields();
+  $("log-dialog").showModal();
+}
+
+function finishEdit(entry) {
+  if (entry) editing.copyLog = entry;
+  else delete editing.copyLog;
+  persistSaved();
+  $("log-dialog").close();
+  renderResults();
+  const edits = document.querySelectorAll("[data-edit-key]");
+  const edited = [...edits].find(node => node.dataset.editKey === recordKey(editing));
+  (edited || $("log-status")).focus();
+  if (!storageBlocked) $("save-status").textContent = entry ?
+    "Copy log updated in this browser. No request sent." : "Log entry removed. The saved summary is still available.";
+  editing = null;
+}
+
+function copyPanel(row) {
+  const panel = element("div", undefined, "copy-panel");
+  const item = row.copyLog;
+  if (item) {
+    const elapsedDays = elapsed(item.requested, item.finished || localDay());
+    const label = item.status === 'waiting' ? 'days waiting' : 'days elapsed';
+    const status = element("strong", statuses[item.status], "log-pill " + item.status);
+    panel.append(status);
+    if (elapsedDays >= 0) panel.append(' · ' + elapsedDays + ' ' + (elapsedDays === 1 ? label.replace('days','day') : label));
+    const fields = element('dl');
+    for (const [name,value] of [['Requested',item.requested],['Last follow-up',item.followed],
+      [item.status === 'received' ? 'Received' : 'Closed',item.finished],['Reference',item.reference],['Files',item.files]]) {
+      if (value) fields.append(element('dt',name),element('dd',value));
+    }
+    panel.append(fields);
+  }
+  const edit = button(item ? "Edit copy request" : "Log a request", () => logEditor(row), "secondary");
+  edit.dataset.editKey = recordKey(row);
+  edit.setAttribute('aria-label',edit.textContent+' · '+row.request_number);
+  panel.append(edit);
+  return panel;
+}
+
+function savedResults() {
+  const org = $("log-org");
+  const code = org.value;
+  const institutions = new Map(saved.map(row => [row.owner_org,institutionName(row)]));
+  org.replaceChildren(new Option("All institutions",""));
+  for (const [key, title] of [...institutions].sort((a,b) => a[1].localeCompare(b[1]))) {
+    if (key) option(org, key, title);
+  }
+  if (institutions.has(code)) org.value = code;
+  const status = $("log-status").value;
+  const scoped = saved.filter(row => !org.value || row.owner_org === org.value);
+  const logs = tracked(scoped);
+  const outstanding = logs.filter(row => row.copyLog.status === "waiting").length;
+  $("log-totals").textContent = outstanding + " awaiting a package · " +
+    logs.filter(row => row.copyLog.status === "received").length + " received · " +
+    logs.filter(row => row.copyLog.status === "closed").length + " closed · " + (scoped.length - logs.length) + " untracked";
+  $("export-waiting").disabled = !outstanding;
+  $("export-log").disabled = !logs.length;
+  return status && status !== "untracked" ? tracked(scoped, "", status) :
+    scoped.filter(row => !status || !row.copyLog).reverse();
+}
+
+function downloadCSV(csv, name) {
+  const href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  Object.assign(document.createElement('a'), {href,download:name}).click();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
+}
+
+$("copy-status").onchange = copyFields;
+$("log-form").onsubmit = event => {
+  event.preventDefault();
+  const item = Object.fromEntries(["status","requested","followed","finished","reference","files"].map(key => {
+    const input = $("copy-" + key);
+    return [key, input.disabled ? "" : input.value.trim()];
+  }));
+  const message = validate(item);
+  if (message) $("log-error").textContent = message;
+  else finishEdit(item);
+};
+$("log-cancel").onclick = () => $("log-dialog").close();
+$("log-dialog").onclose = () => {
+  $("log-form").reset();
+  editing = null;
+};
+$("log-remove").onclick = () => {
+  if (confirm("Delete this copy log entry and keep the saved summary?")) finishEdit(null);
+};
+$("back-search").onclick = () => setSavedView(false);
+$("log-org").onchange = $("log-status").onchange = renderResults;
+for (const [id, status] of [["export-log",""],["export-waiting","waiting"]]) {
+  $(id).onclick = () => {
+    const items = tracked(saved,$("log-org").value,status);
+    if (items.length) downloadCSV(logCSV(items),status ? 'atip-outstanding.csv' : 'atip-copy-log.csv');
+  };
 }
 
 function updateSavedCount() {
@@ -140,10 +281,15 @@ function updateSavedCount() {
 
 function toggleSaved(row) {
   const key = recordKey(row);
-  const exists = saved.some(item => recordKey(item) === key);
-  saved = exists ? saved.filter(item => recordKey(item) !== key) : [...saved, row];
-  try { localStorage.setItem("coolcode:atip:saved-v1", JSON.stringify(saved)); }
-  catch { $("count").textContent = "Saved in this tab. Browser storage is unavailable."; }
+  const exists = saved.find(item => recordKey(item) === key);
+  if (exists?.copyLog && !confirm("Remove this saved summary and permanently delete its copy log entry?")) return true;
+  if (!storageBlocked) $("save-status").textContent = "";
+  // An open summary or old search result can outlive its deleted log entry.
+  // Save a fresh public copy so a later bookmark never restores private details.
+  const clean = {...row};
+  delete clean.copyLog;
+  saved = exists ? saved.filter(item => recordKey(item) !== key) : [...saved, clean];
+  persistSaved();
   updateSavedCount();
   if (showingSaved) renderResults();
   for (const control of document.querySelectorAll("[data-save-key]")) {
@@ -182,6 +328,7 @@ function renderRecord(row) {
   if (hasRelease(row)) actions.append(button("Request a copy", () => draftExisting(draftRecord(row))));
   footer.append(element("div", metadata(row), "metadata"), actions);
   card.append(header, body, footer);
+  if (showingSaved) card.append(copyPanel(row));
   return card;
 }
 
@@ -269,9 +416,10 @@ function renderSuggestions(extra = []) {
 }
 
 function renderResults() {
-  const items = showingSaved ? [...saved].reverse() : results.rows;
+  $("copy-log").hidden = !showingSaved || !saved.length;
+  const items = showingSaved ? savedResults() : results.rows;
   $("export-summaries").disabled = !items.length;
-  $("export-summaries").textContent = showingSaved ? "Export saved summaries CSV" : "Export this page CSV";
+  $("export-summaries").textContent = showingSaved ? "Export shown summaries CSV" : "Export this page CSV";
   $("result-kicker").textContent = showingSaved ? "RESEARCH SHORTLIST" : "COMPLETED REQUESTS";
   $("result-title").textContent = showingSaved ? "Saved records" : (query.value.trim() ? "Search results" : "Browse the archive");
   $("sort-label").hidden = showingSaved;
@@ -288,7 +436,7 @@ function renderResults() {
     }
   }
   if (showingSaved) {
-    $("count").textContent = `${number.format(items.length)} saved in this browser`;
+    $("count").textContent = `${number.format(items.length)} of ${number.format(saved.length)} saved records shown`;
   } else {
     const total = number.format(results.total);
     $("count").textContent = `${total} ${results.total === 1 ? "match" : "matches"}${results.ms == null ? "" : ` · ${Math.round(results.ms)} ms search`}`;
@@ -297,7 +445,13 @@ function renderResults() {
   for (const row of items) fragment.append(renderRecord(row));
   if (!items.length) {
     const empty = element("div", undefined, "empty");
-    if (showingSaved) {
+    if (showingSaved && saved.length) {
+      empty.append(element("h3", "No matching saved records"), button("Show all saved records", () => {
+        $("log-org").value = $("log-status").value = "";
+        renderResults();
+        $("log-status").focus();
+      }, "secondary"));
+    } else if (showingSaved) {
       empty.append(element("h3", "Start a shortlist"), element("p", "Save a result to keep its summary and request number here."), button("Back to search", () => setSavedView(false), "secondary"));
     } else {
       empty.append(element("h3", "No matches in this snapshot"));
@@ -317,8 +471,12 @@ function renderResults() {
 function setSavedView(value) {
   showingSaved = value;
   updateSavedCount();
-  if (showingSaved) renderResults();
-  else scheduleSearch();
+  if (showingSaved) {
+    $("log-org").value = $("log-status").value = "";
+    renderResults();
+  } else scheduleSearch();
+  $("result-title").focus({preventScroll:true});
+  $("result-title").scrollIntoView({block:"start"});
 }
 
 function serializeSearch() {
@@ -365,6 +523,8 @@ function showSearchResults() {
 // Invalidate the old page synchronously. Otherwise a quick click can export
 // the previous query under the new search heading or page number.
 function clearSearchPage() {
+  $("copy-log").hidden = true;
+  if (!storageBlocked) $("save-status").textContent = "";
   results = {rows: [], total: 0, suggestions: []};
   $("result-kicker").textContent = "COMPLETED REQUESTS";
   $("result-title").textContent = query.value.trim() ? "Search results" : "Browse the archive";
@@ -478,11 +638,8 @@ $("previous").addEventListener("click", () => { if (page > 1) { page--; schedule
 $("next").addEventListener("click", () => { if (page * pageSize < results.total) { page++; scheduleSearch(true); $("result-title").focus(); } });
 $("record-dialog").addEventListener("close", () => { activeRecord = null; });
 $("export-summaries").addEventListener("click", () => {
-  const rows = showingSaved ? [...saved].reverse() : results.rows;
-  if (!rows.length) return;
-  const href = URL.createObjectURL(new Blob([summariesCSV(rows, snapshotDate)], {type:'text/csv;charset=utf-8'}));
-  Object.assign(document.createElement('a'), {href,download:showingSaved ? 'atip-saved-summaries.csv' : 'atip-results-page-' + page + '.csv'}).click();
-  setTimeout(() => URL.revokeObjectURL(href), 1000);
+  const rows = showingSaved ? savedResults() : results.rows;
+  if (rows.length) downloadCSV(summariesCSV(rows, snapshotDate),showingSaved ? 'atip-saved-summaries.csv' : 'atip-results-page-' + page + '.csv');
 });
 updateSavedCount();
 renderSuggestions();

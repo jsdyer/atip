@@ -157,3 +157,43 @@ dialog::backdrop { background: #14263ec2; }
 .finds summary { padding:.55rem .15rem; color:var(--accent); font-weight:650; cursor:pointer; }
 .finds details[open] { padding-bottom:.65rem; }
 .finds .find-links { display:flex; flex-wrap:wrap; gap:.45rem 1.3rem; margin-top:.8rem; }
+
+/* Copy tracking stays inside Saved records. */
+#copy-log { background:#f8fbff; border:1px solid #adbed4; border-top:4px solid var(--accent); border-radius:9px; padding:1rem; margin:0 0 1rem; }
+#copy-log h3 { font:500 1.55rem/1.15 var(--serif); }
+#copy-log p, #log-record { font-size:.9rem; margin:.65rem 0; }
+.log-heading, .log-actions { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+.log-heading { justify-content:space-between; }
+.log-grid { display:grid; gap:.75rem; margin:.85rem 0; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.log-grid label, #log-form label { display:block; font-size:.86rem; font-weight:650; min-width:0; }
+#log-form input, #log-form textarea, .log-grid select {
+  display:block; width:100%; min-width:0; margin:.3rem 0 0; padding:.56rem .65rem;
+  border:1px solid #8da4c1; border-radius:6px; background:white; font-weight:400; font-size:1rem;
+}
+#log-form textarea { resize:vertical; }
+#log-form textarea:focus-visible { outline:3px solid #247cce; outline-offset:3px; }
+#log-dialog {
+  max-width:min(36rem, calc(100vw - 24px)); width:100%; padding:1.2rem;
+  max-height:90vh; overflow:auto; color:var(--ink); border:1px solid var(--line); border-radius:10px;
+}
+#log-dialog .log-actions { margin-top:1rem; }
+#log-remove { color:#852a27; }
+#log-record, #log-dialog h2, .card-top, .copy-panel { overflow-wrap:anywhere; }
+#log-totals { color:var(--deep); font-weight:660; font-size:.9rem; }
+#log-error:not(:empty), #save-status:not(:empty) { font-size:.9rem; background:#fff3ca; color:#643600; border-left:4px solid #a3590a; margin:.7rem 0; padding:.55rem .7rem; }
+.copy-panel { margin:.85rem 0 0; padding:.75rem 0 0; border-top:1px solid var(--line); font-size:.86rem; }
+.copy-panel dl { display:grid; grid-template-columns:auto 1fr; margin:.6rem 0; gap:.15rem .9rem; }
+.copy-panel dt { font-weight:620; color:var(--muted); }
+.copy-panel dd { white-space:pre-wrap; min-width:0; margin:0; }
+.log-pill { display:inline-block; color:var(--deep); background:var(--soft); padding:.15rem .55rem; border-radius:6px; }
+.log-pill.waiting { background:#ffedb7; color:#603a05; }
+.log-pill.received { background:#ccf0df; color:#074f3c; }
+@media(max-width:590px) {
+  .log-grid { grid-template-columns:minmax(0,1fr); gap:.55rem; }
+  #log-dialog, #copy-log { padding:.8rem; }
+  #log-dialog label:has(#copy-files) { margin-top:.8rem; }
+}
+@media print {
+  #copy-log button,.copy-panel button,#log-dialog { display:none; }
+  .copy-panel { break-inside:avoid; }
+}

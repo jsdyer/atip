@@ -4,7 +4,7 @@ Search the Government of Canada's completed access to information request summar
 
 - Search as you type across both official languages, request numbers, and dataset comments. Use quotes for a phrase and a minus sign to exclude a term, for example `"shag harbour" -aircraft`. The last unquoted word matches prefixes as you type.
 - Filter by institution, completion year, disclosure outcome, and search language. Sort by relevance, date, or page count.
-- Save records in your browser, copy a citation or explorer link, or see related search terms.
+- Save records in your browser, log copy requests, copy a citation or explorer link, or see related search terms.
 - Use **Request a copy** to get to the official record lookup or copy a request for the institution's ATIP coordinator. A completed summary may have no releasable pages, and an entry in the CSV can be missing from the live portal.
 - Use **Draft a new request** to specify the institution, records, and date range. Copy or download the draft and submit it through the federal process. Formal ATI requests usually have a $5 application fee.
 
@@ -58,13 +58,19 @@ Source data published by the Treasury Board of Canada Secretariat. Contains info
 
 
 <!-- coolcode:guide -->
-Search completed federal ATIP summaries by keyword and institution, save useful records, then export the current result page or your saved shortlist as CSV. The export includes both languages, official record links and the snapshot date; it is not the full result set unless you have saved every match.
+Save a summary, then open **Saved records**. After requesting a copy separately, choose **Log a request** to record dates, your reference and package filenames. Pick an institution and use **Outstanding CSV** for requests still awaiting a package. Summary exports omit your private log fields.
 <!-- /coolcode:guide -->
 
+## Tracking previously requested copies
 
-## Added browser workflow
+1. Save a result and open **Saved records**. Older bookmarks start as **Untracked**. Neither saving a result nor opening a draft records a submission.
+2. After requesting the copy through the institution, choose **Log a request**. Enter the date you actually requested it, an optional follow-up date and the institution’s reference. The original request number and the reference for your own copy are separate.
+3. When a package arrives, choose **Edit copy request → Package received**, enter the date and optionally type one filename per line. No files are selected or uploaded. **Closed without package** records a different outcome. Days waiting count local calendar days from the request date. No statutory deadline is inferred.
+4. Filter saved records by institution and status. **Outstanding CSV** lists requests still awaiting a package, grouped by institution code with the oldest requests first. **Full log CSV** also includes received and closed requests. Both files use the selected saved institution across statuses, independent of the public search filters. The separate summaries CSV uses just the displayed rows and excludes private log fields.
 
-Search completed federal ATIP summaries by keyword and institution, save useful records, then export the current result page or your saved shortlist as CSV. The export includes both languages, official record links and the snapshot date; it is not the full result set unless you have saved every match.
+The log is private to this browser profile. It stays unencrypted in the saved summaries, accessible to people using this profile and scripts on the same site. Use filenames only and avoid identifying details. The two log CSV files also contain these fields. Official links, citations and drafts omit them. No requests or reminders are sent. **Delete entry** removes the log and keeps the summary. Removing a tracked summary asks for confirmation and removes both. If storage is blocked, full or changed in another tab, edits remain in this tab only and a warning explains the need to export before leaving.
+
+For local checks run `node --test tests/*.test.mjs`, `python3 -m unittest discover -s tests -v` and `python3 tests/search_browser.py` with Python Playwright and Chromium installed. Use `CHROMIUM_PATH` to select an existing Chromium binary. The browser test works with a controlled search worker, including when the public snapshot is unavailable.
 
 ## Saved preference compatibility
 
