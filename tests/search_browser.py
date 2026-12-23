@@ -14,6 +14,44 @@ def asset(route):
         route.abort()
 
 
+def check_casefiles(page):
+    # A matching file number alone is insufficient, including in the next dialog.
+    examples = [
+        ('ec', 2026, 8, 'A-2026-00028', 'toronto-weather-stations'),
+        ('lac-bac', 2026, 8, 'A-2026-00028', None),
+        ('ec', 2026, 7, 'A-2026-00028', None),
+        ('ec', 2025, 8, 'A-2026-00028', None),
+        ('lac-bac', 2023, 8, 'A-2023-02381', 'atip-retention'),
+        ('lac-bac', 2023, 8, 'A-2023-02382', None),
+    ]
+    for org, year, month, number, slug in examples:
+        page.evaluate("""row => indexWorker.reply({type:'results', id:indexWorker.sent[0].id,
+            total:1, rows:[row]})""", dict(owner_org=org, year=year, month=month,
+            request_number=number, disposition='DP', summary_en='Federal text'))
+        page.get_by_role('button', name='Open summary').click()
+        record = page.locator('#record-dialog')
+        expect(record).to_contain_text('Federal text')
+        analysis = record.locator('.atlas-case')
+        if slug:
+            expect(analysis).to_contain_text('CoolCode analysis')
+            expect(analysis.locator('a')).to_have_attribute(
+                'href', f'https://coolcode.ca/disclosureatlas/records/{slug}/')
+            record.get_by_role('button', name='Request a copy').click()
+            draft = page.locator('.draft-dialog')
+            draft.locator('summary').press('Enter')
+            expect(draft.locator('details p').first).to_contain_text('retention schedule')
+            assert draft.locator('details a').get_attribute('href').endswith('access-information-manual.html#cha17-5')
+            assert draft.locator('details a').is_visible()
+            text = draft.locator('#draft-copy').input_value()
+            assert number in text and 'retention schedule' not in text and 'Disclosure Atlas' not in text
+            assert 'search.open.canada.ca/ati/record/' in draft.locator('[data-portal]').get_attribute('href')
+            assert draft.evaluate('d => d.scrollWidth <= d.clientWidth')
+            page.click('.draft-close')
+        else:
+            expect(analysis).to_have_count(0)
+            record.get_by_role('button', name='Close record').click()
+
+
 def check(browser):
     page = browser.new_page(viewport={'width': 360, 'height': 800})
     page.route('**/*', asset)
@@ -32,6 +70,7 @@ def check(browser):
     page.goto('https://example.test/atip/')
     page.evaluate("""indexWorker.reply({type:'ready',meta:{total:1,institutions:[],
         minYear:2025,maxYear:2025,dispositions:[]}})""")
+    check_casefiles(page)
     page.evaluate("indexWorker.answer(0,'First')")
     page.click('[data-save-key]')
     export = page.locator('#export-summaries')

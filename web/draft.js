@@ -19,6 +19,8 @@ const styles = `
   .draft-dialog h2, .draft-dialog h3, .draft-dialog p { margin: 0; }
   .draft-dialog h2 { font-size: clamp(1.3rem, 3vw, 1.7rem); }
   .draft-dialog h3 { font-size: 1rem; }
+  .draft-dialog summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+  .draft-dialog details p { margin: .5rem 0; }
   .draft-head, .draft-body { padding: clamp(1rem, 3vw, 1.6rem); }
   .draft-head { display: flex; align-items: start; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--line, #d9d4c9); }
   .draft-head p { margin-top: .25rem; }
@@ -253,6 +255,12 @@ export function draftExisting(record) {
         <a class="draft-link" href="${COORDINATORS}" target="_blank" rel="noopener noreferrer" data-directory>Find the institution’s ATIP office ↗</a>
       </div>
       <p class="draft-note" data-route></p>
+      <details class="draft-note">
+        <summary>What if the office no longer has the package?</summary>
+        <p>A published summary can outlast the copy an office released. Each institution follows its own retention schedule. The original records may still exist.</p>
+        <p>Quote the file number and ask the ATIP office which schedule applied, whether it can retrieve the original records and whether you need to file a new request.</p>
+        <a href="https://www.canada.ca/en/treasury-board-secretariat/services/access-information-privacy/access-information/access-information-manual.html#cha17-5" target="_blank" rel="noopener noreferrer">Treasury Board’s Access to Information Manual, section 17.5 ↗</a>
+      </details>
     `
   );
   body.querySelector(".draft-reference").textContent = label || "Completed access to information request";

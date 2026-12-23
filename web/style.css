@@ -101,6 +101,8 @@ dialog::backdrop { background: #14263ec2; }
 #record-meta { margin: .45rem 0 .9rem; }
 #record-text p { white-space: pre-wrap; overflow-wrap: anywhere; }
 #record-text h3 { font-size: .85rem; margin: .8rem 0 .3rem; }
+.atlas-case { display: grid; gap: .25rem; padding: .7rem .9rem; background: var(--paper); border-left: 3px solid var(--accent); }
+.atlas-case strong { font-size: .85rem; color: var(--muted); }
 .record-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 1rem 0 .5rem; }
 @media (max-width: 950px) {
   .workspace-grid { grid-template-columns: 1fr; gap: 16px; }

@@ -71,6 +71,16 @@ function recordKey(row) {
   return [row.owner_org, row.year, row.month, row.request_number].join(",");
 }
 
+// Use the complete Explorer key. Institutions can issue the same file number.
+const atlasCases = new Map([
+  ["ec,2026,8,A-2026-00028", {
+    slug: "toronto-weather-stations", title: "What did the Toronto weather station review find?"
+  }],
+  ["lac-bac,2023,8,A-2023-02381", {
+    slug: "atip-retention", title: "Can you still get an old ATIP release?"
+  }]
+]);
+
 function institutionName(row) {
   return (row.owner_org_title || row.owner_org || "").split("|")[0].trim();
 }
@@ -383,6 +393,14 @@ function openRecord(row) {
   const note = hasRelease(row)
     ? "This is the published request summary. Use the options below to get the released documents."
     : "This is the published request summary. The institution lists no released package for this entry.";
+  const article = atlasCases.get(recordKey(row));
+  if (article) {
+    const analysis = element("aside", undefined, "atlas-case");
+    const link = element("a", article.title);
+    link.href = "https://coolcode.ca/disclosureatlas/records/" + article.slug + "/";
+    analysis.append(element("strong", "CoolCode analysis · Disclosure Atlas"), link);
+    blocks.unshift(analysis);
+  }
   $("record-text").replaceChildren(element("p", note, "muted"), ...blocks);
   const showDraft = action => { $("record-dialog").close(); action(); };
   $("record-actions").replaceChildren(

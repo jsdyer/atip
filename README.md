@@ -62,6 +62,12 @@ Source data published by the Treasury Board of Canada Secretariat. Contains info
 Save a summary, then open **Saved records**. After requesting a copy separately, choose **Log a request** to record dates, your reference and package filenames. Pick an institution and use **Outstanding CSV** for requests still awaiting a package. Summary exports omit your private log fields.
 <!-- /coolcode:guide -->
 
+## Reading a casefile and requesting a copy
+
+Open the [Toronto weather station review](https://coolcode.ca/atip/#q=A-2026-00028&institution=ec&year=2026&record=ec%2C2026%2C8%2CA-2026-00028) or [Library and Archives Canada retention request](https://coolcode.ca/atip/#q=A-2023-02381&institution=lac-bac&year=2023&record=lac-bac%2C2023%2C8%2CA-2023-02381) to see independent Disclosure Atlas analysis alongside the federal summary. Add a case in `atlasCases` in `web/app.js` using the institution code, completion year, month and file number from the snapshot. Verify the link against the published casefile. Commentary stays out of official text, exports, citations and drafts.
+
+In **Request a copy**, expand **What if the office no longer has the package?** for questions about the institution’s retention schedule and the original records. The summary date alone cannot determine availability. See the [Access to Information Manual, section 17.5](https://www.canada.ca/en/treasury-board-secretariat/services/access-information-privacy/access-information/access-information-manual.html#cha17-5).
+
 ## Tracking previously requested copies
 
 1. Save a result and open **Saved records**. Older bookmarks start as **Untracked**. Neither saving a result nor opening a draft records a submission.
