@@ -1,6 +1,6 @@
-"use strict";
+import { evidence, matchesFormat } from "./formats.mjs";
 
-// All data stays inside this worker. The page receives the current result page only.
+// Send only the visible page, except when explicitly exporting a bounded set of file leads.
 const dataRoot = new URL("data/", self.location.href);
 let metadata;
 let records;
@@ -158,9 +158,11 @@ function search(message) {
     lastSearch = findMatches(query, filters, sort, key);
   }
   const { matches, suggestions, facets } = lastSearch;
+  lastSearch.id = id;
+  lastSearch.canExport = Boolean(filters.format && matches.length && matches.length <= 5000);
   const current = matches.slice((page - 1) * limit, page * limit);
   self.postMessage({
-    type: "results", id, total: matches.length, page, limit,
+    type: "results", id, canExport: lastSearch.canExport, total: matches.length, page, limit,
     rows: current.map(match => resultRow(match.record)), suggestions, facets,
     ms: Math.round(performance.now() - started),
   });
@@ -193,6 +195,10 @@ function findMatches(query, filters, sort, key) {
     if (institution && record.institution.slug !== institution) continue;
     if (disposition && row[5] !== disposition) continue;
     if (filters.releasedOnly && row[5] !== "DA" && row[5] !== "DP") continue;
+    if (filters.format) {
+      record.fileKind ??= evidence(resultRow(record));
+      if (!matchesFormat(filters.format, record.fileKind, row[6])) continue;
+    }
     for (const [word, mask] of requiredPrefixes) {
       if (!(wordPrefixes[record.prefixBase + word] & mask)) continue documents;
     }
@@ -342,6 +348,10 @@ function reply(message) {
 }
 
 self.onmessage = ({ data }) => {
+  if (data?.type === "export" && lastSearch?.canExport && data.id === lastSearch.id) {
+    self.postMessage({ type: "export", id: data.id, rows: lastSearch.matches.map(match => resultRow(match.record)) });
+    return;
+  }
   if (data?.type !== "search") return;
   if (initializationError) {
     self.postMessage({ type: "error", id: data.id, message: initializationError });

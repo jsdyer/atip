@@ -249,6 +249,7 @@ export function draftExisting(record) {
       ${previewMarkup()}
       <div class="draft-actions">
         <a class="draft-link" target="_blank" rel="noopener noreferrer" data-portal data-focus></a>
+        <a class="draft-link" target="_blank" rel="noopener noreferrer" data-copy-search hidden>Look for the free copy form ↗</a>
         <a class="draft-link" href="${COORDINATORS}" target="_blank" rel="noopener noreferrer" data-directory>Find the institution’s ATIP office ↗</a>
       </div>
       <p class="draft-note" data-route></p>
@@ -258,6 +259,12 @@ export function draftExisting(record) {
   const link = body.querySelector("[data-portal]");
   link.href = url || `${COMPLETED_PORTAL}?${new URLSearchParams({ search_text: number })}`;
   link.textContent = url ? "Check official record ↗" : "Find file on the federal portal ↗";
+  if (!legacy && number && record.org) {
+    const form = body.querySelector("[data-copy-search]");
+    const params = new URLSearchParams({ search_api_fulltext: number, "ati[0]": "ati_organization_en:" + record.org });
+    form.href = "https://open.canada.ca/en/search/ati?" + params;
+    form.hidden = false;
+  }
   if (legacy) {
     link.hidden = true;
     link.removeAttribute("data-focus");
@@ -269,6 +276,7 @@ export function draftExisting(record) {
   const lines = [
     "Hello,",
     `Please send me an electronic copy of the records previously released ${number ? `for access to information request ${number}` : "for the completed access to information request below"}.`,
+    record.fileKind && "If the release included any spreadsheets or data files, please include them in their original electronic format, with the same redactions.",
     label && `File reference: ${label}`,
     "Thank you.",
   ];

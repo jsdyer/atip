@@ -46,8 +46,17 @@
       <label>Completion year<select id="year"><option value="">All years</option></select></label>
       <label>Outcome<select id="disposition"><option value="">All outcomes</option></select></label>
       <label>Search language<select id="language"><option value="">English + French</option><option value="en">English</option><option value="fr">French</option></select></label>
+      <label>Data files<select id="format" aria-describedby="format-help">
+        <option value="">All records</option>
+        <option value="reported">Files reported</option>
+        <option value="spreadsheet">Spreadsheet or CSV</option>
+        <option value="dataset">Dataset, type unknown</option>
+        <option value="zero">Files with zero pages</option>
+        <option value="mention">Summary mentions only</option>
+      </select></label>
       <button id="reset-filters" class="ghost" type="button" hidden>Reset filters</button>
     </section>
+    <p id="format-help" class="muted hint" hidden>Only full or partial releases appear here. The institution’s comments identify data files, even when the page count is zero. A format in the request summary alone tells us what someone asked for. Check the package before relying on its contents.</p>
     <details class="advanced-filters">
       <summary>More filters</summary>
       <div class="filters">

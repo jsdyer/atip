@@ -1,12 +1,13 @@
 import { localDay, elapsed, statuses, validate, tracked, logCSV } from "./copy-log.mjs";
 import { readMigrated } from "./storage.mjs";
 import { openDraft, draftExisting } from "./draft.js";
+import { evidence, evidenceLabel } from "./formats.mjs";
 import { summariesCSV } from "./export.mjs";
 
 const $ = id => document.getElementById(id);
 const query = $("query");
 $("coverage").open = window.matchMedia("(min-width: 651px)").matches;
-const filterIds = ["institution", "year", "disposition", "language", "fromYear", "toYear", "releasedOnly"];
+const filterIds = ["institution", "year", "disposition", "language", "format", "fromYear", "toYear", "releasedOnly"];
 const pageSize = 15;
 const dates = new Intl.DateTimeFormat("en-CA", { month: "short", year: "numeric", timeZone: "UTC" });
 const number = new Intl.NumberFormat("en-CA");
@@ -93,7 +94,7 @@ function draftRecord(row) {
   return {
     id: recordKey(row), number: row.request_number, org: institutionName(row),
     year: row.year, month: row.month, en: row.summary_en, fr: row.summary_fr, url: govUrl(row),
-    disposition: row.disposition, pages: row.pages, slug: row.owner_org
+    disposition: row.disposition, pages: row.pages, slug: row.owner_org, fileKind: evidence(row)
   };
 }
 
@@ -327,7 +328,18 @@ function renderRecord(row) {
   actions.append(button("Open summary", () => openRecord(row), "secondary"));
   if (hasRelease(row)) actions.append(button("Request a copy", () => draftExisting(draftRecord(row))));
   footer.append(element("div", metadata(row), "metadata"), actions);
-  card.append(header, body, footer);
+  card.append(header, body);
+  const kind = evidence(row);
+  if (kind) {
+    const note = element("p", undefined, "file-evidence " + kind);
+    note.append(element("strong", evidenceLabel(row)));
+    if (kind !== "mention") {
+      const comment = $("language").value === "fr" ? row.comments_fr : row.comments_en;
+      note.append((comment || row.comments_en || row.comments_fr).trim());
+    }
+    card.append(note);
+  }
+  card.append(footer);
   if (showingSaved) card.append(copyPanel(row));
   return card;
 }
@@ -364,8 +376,9 @@ function openRecord(row) {
   const blocks = $("language").value === "fr"
     ? [element("h3", "Résumé officiel"), french, element("h3", "Official summary"), english]
     : [element("h3", "Official summary"), english, element("h3", "Résumé officiel"), french];
-  const comments = (row.comments_en || row.comments_fr || "").trim();
-  if (comments) blocks.push(element("h3", "Dataset comment"), element("p", comments));
+  if (evidence(row)) blocks.push(element("strong", evidenceLabel(row)));
+  if (row.comments_en) blocks.push(element("h3", "Dataset comment"), element("p", row.comments_en));
+  if (row.comments_fr) blocks.push(element("h3", "Commentaire"), element("p", row.comments_fr));
   if (row.umd_number) blocks.push(element("p", `Dataset reference: ${row.umd_number}`, "muted"));
   const note = hasRelease(row)
     ? "This is the published request summary. Use the options below to get the released documents."
@@ -419,7 +432,9 @@ function renderResults() {
   $("copy-log").hidden = !showingSaved || !saved.length;
   const items = showingSaved ? savedResults() : results.rows;
   $("export-summaries").disabled = !items.length;
-  $("export-summaries").textContent = showingSaved ? "Export shown summaries CSV" : "Export this page CSV";
+  $("format-help").hidden = !$("format").value || showingSaved;
+  $("export-summaries").textContent = showingSaved ? "Export shown summaries CSV" :
+    results.canExport ? `Export all ${number.format(results.total)} matches CSV` : "Export this page CSV";
   $("result-kicker").textContent = showingSaved ? "RESEARCH SHORTLIST" : "COMPLETED REQUESTS";
   $("result-title").textContent = showingSaved ? "Saved records" : (query.value.trim() ? "Search results" : "Browse the archive");
   $("sort-label").hidden = showingSaved;
@@ -499,6 +514,7 @@ function fitExamples() {
 }
 
 function sendSearch() {
+  $("format-help").hidden = !$("format").value || showingSaved;
   if (showingSaved || !worker) return;
   const filters = Object.fromEntries(filterIds.map(id => [id, $(id).value]));
   if (filters.fromYear && filters.toYear && Number(filters.fromYear) > Number(filters.toYear)) {
@@ -603,7 +619,7 @@ query.value = (initialFilters.get("q") || "").slice(0, 240);
 $("clear-query").hidden = !query.value;
 // Follow record links without loading the full archive a second time.
 function followSearchLink() {
-  if (location.hash && !/^#(?:q|institution|year|record|disposition|language|fromYear|toYear|releasedOnly|sort)=/.test(location.hash)) return;
+  if (location.hash && !/^#(?:q|institution|year|record|disposition|language|format|fromYear|toYear|releasedOnly|sort)=/.test(location.hash)) return;
   const params = new URLSearchParams(location.hash.slice(1));
   query.value = (params.get("q") || "").slice(0, 240);
   pendingRecord = params.get("record");
@@ -638,6 +654,10 @@ $("previous").addEventListener("click", () => { if (page > 1) { page--; schedule
 $("next").addEventListener("click", () => { if (page * pageSize < results.total) { page++; scheduleSearch(true); $("result-title").focus(); } });
 $("record-dialog").addEventListener("close", () => { activeRecord = null; });
 $("export-summaries").addEventListener("click", () => {
+  if (!showingSaved && results.canExport && results.id === latestRequest) {
+    worker.postMessage({ type: "export", id: latestRequest });
+    return;
+  }
   const rows = showingSaved ? savedResults() : results.rows;
   if (rows.length) downloadCSV(summariesCSV(rows, snapshotDate),showingSaved ? 'atip-saved-summaries.csv' : 'atip-results-page-' + page + '.csv');
 });
@@ -650,6 +670,9 @@ try {
   worker.addEventListener("message", ({ data }) => {
     if (unavailable) return;
     if (data.type === "ready") configure(data.meta);
+    if (data.type === "export" && data.id === latestRequest && !showingSaved && results.canExport) {
+      downloadCSV(summariesCSV(data.rows, snapshotDate), "atip-data-files.csv");
+    }
     if (data.type === "progress" && !hasLoaded && !showingSaved) {
       $("count").textContent = `Preparing search · ${number.format(data.loaded)} of ${number.format(data.total)} summaries loaded`;
     }

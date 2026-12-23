@@ -8,7 +8,7 @@ WEB = Path(__file__).resolve().parents[1] / 'web'
 
 def asset(route):
     name = route.request.url.split('/')[-1] or 'index.html'
-    if name in ('index.html', 'app.js', 'style.css', 'draft.js', 'storage.mjs', 'export.mjs', 'copy-log.mjs'):
+    if name in ('index.html', 'app.js', 'style.css', 'draft.js', 'storage.mjs', 'export.mjs', 'formats.mjs', 'copy-log.mjs'):
         route.fulfill(path=WEB / name)
     else:
         route.abort()
@@ -50,6 +50,23 @@ def check(browser):
     page.evaluate("indexWorker.answer(1,'Second')")
     expect(page.locator('#result-list')).to_contain_text('Second')
     expect(export).to_be_enabled()
+    page.select_option('#format', 'zero')
+    page.wait_for_function('indexWorker.sent.length===3')
+    assert page.evaluate('indexWorker.sent[2].filters.format') == 'zero'
+    page.evaluate("""indexWorker.reply({type:'results',id:indexWorker.sent[2].id,total:20,canExport:true,
+        rows:[{request_number:'Third',disposition:'DP',pages:0,comments_en:'1 Excel spreadsheet was disclosed.',summary_en:'Third',owner_org:'fixture',year:2025,month:1}]})""")
+    expect(export).to_contain_text('Export all 20')
+    expect(page.locator('.file-evidence')).to_contain_text('1 Excel spreadsheet')
+    page.locator('.card-actions').get_by_text('Request a copy').click()
+    assert 'original electronic format' in page.locator('#draft-copy').input_value()
+    assert 'search_api_fulltext=Third' in page.locator('[data-copy-search]').get_attribute('href')
+    page.click('.draft-close')
+    export.click()
+    assert page.evaluate("indexWorker.sent.at(-1).type") == 'export'
+    with page.expect_download() as group:
+        page.evaluate("""indexWorker.reply({type:'export',id:indexWorker.sent[2].id,rows:[
+            {request_number:'Third'}, {request_number:'LastMatch'}]})""")
+    assert 'LastMatch' in group.value.path().read_text()
     page.click('#saved')
     page.evaluate("indexWorker.reply({type:'error',message:'Fixture load failed'})")
     expect(page.locator('#result-list')).to_contain_text('First')
