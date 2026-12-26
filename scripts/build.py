@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
+from popularity import attach_counts, publish_popularity
 from archive_finds import archive_finds
 from institution_pages import publish_institutions
 from search_metadata import add_search_metadata
@@ -127,6 +128,7 @@ def build(source, output):
     for old_asset in data.glob("rows-*.json.gz"):
         old_asset.unlink()
 
+    repeats = attach_counts(groups, institutions)
     shards = []
     for group in sorted(groups, reverse=True):
         rows = groups[group]
@@ -163,6 +165,7 @@ def build(source, output):
         "generatedAtUtc": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "sourceSha256": source_digest(source),
         "shards": shards,
+        "repeatRequests": repeats,
     }
     (data / "manifest.json").write_bytes(json_bytes(metadata) + b"\n")
     index = output / "index.html"
@@ -179,6 +182,7 @@ def build(source, output):
     page = page.replace("{{DATASET_SUMMARY}}", summary)
     tool = json.loads((ROOT / "tool.json").read_text())
     has_profiles = publish_institutions(output, tool, metadata, groups)
+    publish_popularity(output)
     browse = '<p><a href="./institutions/">Browse completed request histories by federal institution</a></p>' if has_profiles else ""
     page = page.replace("{{INSTITUTION_DIRECTORY}}", browse)
     index.write_text(add_search_metadata(page, tool, category="ReferenceApplication", datasets=[dataset]), encoding="utf-8")

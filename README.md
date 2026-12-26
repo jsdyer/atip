@@ -3,7 +3,7 @@
 Search the Government of Canada's completed access to information request summaries. This is an independent research tool for checking what was already requested, getting a released package, and drafting a follow-up or a new request.
 
 - Search as you type across both official languages, request numbers, and dataset comments. Use quotes for a phrase and a minus sign to exclude a term, for example `"shag harbour" -aircraft`. The last unquoted word matches prefixes as you type.
-- Filter by institution, completion year, disclosure outcome, and search language. Sort by relevance, date, or page count.
+- Filter by institution, completion year, disclosure outcome, and search language. Sort by relevance, date, page count or repeat copy requests.
 - Find [data files reported in release comments](https://coolcode.ca/atip/#format=reported), including [files with zero reported pages](https://coolcode.ca/atip/#format=zero). The filter checks English and French wording for full and partial disclosures. It distinguishes explicit spreadsheet mentions, datasets with unknown formats, and summary-only leads. This conservative text match can miss files or misread a comment. Check the displayed source wording. A data file filter exports all matches up to 5,000 rows, with both comments and the derived label. Larger sets export one page at a time. Copy drafts ask for original file formats if available.
 - Save records in your browser, log copy requests, copy a citation or explorer link, or see related search terms.
 - Use **Request a copy** to get to the official record lookup or copy a request for the institution's ATIP coordinator. A completed summary may have no releasable pages, and an entry in the CSV can be missing from the live portal.
@@ -12,6 +12,16 @@ Search the Government of Canada's completed access to information request summar
 The initial deployment was built from the supplied November 2026 snapshot. It contains **206,127 summaries across 190 federal institutions**, with reported completion years **2011–2026**. The source file SHA-256 is `0213ac2d6264280917b19a269ddedb9b86b435f168a89ce9471f4e0ca52e9fdb`.
 
 The [institution directory](https://coolcode.ca/atip/institutions/) groups the same published rows by institution code, calendar year of completion and disclosure outcome. A profile needs records from two distinct months. Counts describe the published file and can differ from annual departmental intake statistics. The daily build writes the profiles and their sitemap alongside the search shards.
+
+## Most requested again
+
+[Rank the matching summaries](https://coolcode.ca/atip/#sort=copies) or [compare packages on two calendars](https://coolcode.ca/atip/atippopularity/). The [worked example](https://coolcode.ca/atip/atippopularity/request-patterns/) retains the original published figures. Counts are informal copy requests. The same person may request more than once. The search filters use completion dates while the calendars use the months when people requested copies.
+
+The [original index](https://github.com/jsdyer/atippopularity/tree/ddd275f5cf352d79fb22d077e2f8be144ed714d9) lives in [merged/atippopularity](merged/atippopularity/). Its independent 11:27 UTC [refresh](.github/workflows/refresh-popularity.yml) downloads [Treasury Board’s informal request counts](https://open.canada.ca/data/en/dataset/2916fad5-ebcc-4c86-b0f3-4f619b29f412/resource/e664cf3d-6cb7-4aaa-adfa-e459c2552e3e), validates and retains the compressed snapshot and requests a combined publication. Its [manifest](https://coolcode.ca/atip/atippopularity/data/manifest.json) has its own build timestamp. The 10:23 UTC summary import can publish independently using the last verified counts.
+
+The join requires a unique institution code and request number pair in each file, a full or partial disclosure, and a matching nonempty summary in English or French after whitespace normalization. A matched row optionally adds field 10 (zero-based) containing the package ID, total and alternating month indexes and counts. Month indexes refer to `repeatRequests.months` in the search manifest. The join keeps reported zeros distinct from missing months. Unmatched records stay in their original views. Search ranking puts unmatched summaries last.
+
+Run `python3 -m unittest discover -s tests -v` and `node --test tests/*.test.mjs` here and in the nested app. After the combined build, use `python3 tests/ranking_browser.py` and run `ATIP_POPULARITY_DIST=../../dist/atippopularity python3 tests/browser.py` from the nested directory with Playwright and Chromium installed.
 
 ## Use online with GitHub Pages
 
@@ -59,7 +69,7 @@ Source data published by the Treasury Board of Canada Secretariat. Contains info
 
 
 <!-- coolcode:guide -->
-Save a summary, then open **Saved records**. After requesting a copy separately, choose **Log a request** to record dates, your reference and package filenames. Pick an institution and use **Outstanding CSV** for requests still awaiting a package. Summary exports omit your private log fields.
+Choose **Most requested again** and expand a count to see monthly copy requests. Compare two packages on the Popularity Index calendars. One person can request several copies. To track your own requests, save a summary and choose **Log a request** under **Saved records**. Use **Outstanding CSV** for packages still due. Summary exports omit private log fields.
 <!-- /coolcode:guide -->
 
 ## Reading a casefile and requesting a copy
@@ -86,7 +96,7 @@ Saved requests now use coolcode:atip:saved-v1. The first successful storage writ
 <!-- schedule-reliability -->
 ## Schedule reliability
 
-GitHub Actions schedules refreshes through [pages.yml](.github/workflows/pages.yml). GitHub can disable public schedules after 60 days of inactivity. The weekly [schedule guard](.github/workflows/schedule-guard.yml) asks GitHub to keep the listed workflows and the guard itself enabled. It can restore workflows disabled for inactivity, respects manual disables and never collects data.
+GitHub Actions schedules refreshes through [pages.yml](.github/workflows/pages.yml) and [refresh-popularity.yml](.github/workflows/refresh-popularity.yml). GitHub can disable public schedules after 60 days of inactivity. The weekly [schedule guard](.github/workflows/schedule-guard.yml) asks GitHub to keep the listed workflows and the guard itself enabled. It can restore workflows disabled for inactivity, respects manual disables and never collects data.
 
 The [CoolCode VPS watchdog](https://github.com/jsdyer/jsdyer.github.io/tree/main/services/refresh-watchdog) checks the central registry every five minutes. With GitHub App access, it can request an overdue run through GitHub Actions after a grace period. A dispatch alone does not confirm publication. Compare the [run history](https://github.com/jsdyer/atip/actions) with the [published freshness data](https://coolcode.ca/atip/data/manifest.json).
 <!-- /schedule-reliability -->

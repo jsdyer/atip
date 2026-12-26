@@ -136,6 +136,7 @@ function resultRow(record) {
     umd_number: umd,
     owner_org: org[0],
     owner_org_title: org[3],
+    repeat: record.row[10],
   };
 }
 
@@ -162,7 +163,7 @@ function search(message) {
   lastSearch.canExport = Boolean(filters.format && matches.length && matches.length <= 5000);
   const current = matches.slice((page - 1) * limit, page * limit);
   self.postMessage({
-    type: "results", id, canExport: lastSearch.canExport, total: matches.length, page, limit,
+    type: "results", id, withCounts: lastSearch.withCounts, canExport: lastSearch.canExport, total: matches.length, page, limit,
     rows: current.map(match => resultRow(match.record)), suggestions, facets,
     ms: Math.round(performance.now() - started),
   });
@@ -188,6 +189,7 @@ function findMatches(query, filters, sort, key) {
   const useFr = language !== "en";
   const matches = [];
   const institutionCounts = new Map();
+  let withCounts = 0;
 
   documents: for (const record of records) {
     const row = record.row;
@@ -233,11 +235,16 @@ function findMatches(query, filters, sort, key) {
     }
 
     matches.push({ record, score });
+    if (row[10]) withCounts++;
     const slug = record.institution.slug;
     institutionCounts.set(slug, (institutionCounts.get(slug) || 0) + 1);
   }
 
-  if (sort === "pages") {
+  if (sort === "copies") {
+    // Keep reported zeros ahead of summaries with no linked counts.
+    matches.sort((a, b) => (b.record.row[10]?.[1] ?? -1) - (a.record.row[10]?.[1] ?? -1) ||
+      compareNewest(a.record, b.record));
+  } else if (sort === "pages") {
     matches.sort((a, b) => (Number(b.record.row[6]) || 0) - (Number(a.record.row[6]) || 0) ||
       compareNewest(a.record, b.record));
   } else if (sort === "relevance" && positive.length) {
@@ -246,7 +253,7 @@ function findMatches(query, filters, sort, key) {
   }
 
   return {
-    key, matches, suggestions: relatedSearches(query, positive, matches, language),
+    key, matches, withCounts, suggestions: relatedSearches(query, positive, matches, language),
     facets: { institutions: [...institutionCounts.entries()].sort((a, b) => b[1] - a[1]) },
   };
 }

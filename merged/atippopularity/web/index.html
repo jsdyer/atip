@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17201c">
+  <meta name="description" content="See which Canadian government records people ask to read again. Browse by topic, read the original request summary and see how many copies people requested each month.">
+  <title>Most requested Canadian ATIP records by month · CoolCode</title>
+  <meta property="og:title" content="Which Canadian records do people request again?">
+  <meta property="og:description" content="Compare a one-month surge with years of repeat requests in the federal access-to-information archive.">
+  <meta property="og:url" content="https://coolcode.ca/atip/atippopularity/">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg"><link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+<link rel="canonical" href="https://coolcode.ca/atip/atippopularity/">
+</head>
+<body data-tool-id="atippopularity">
+  <header class="hero"><div class="wrap">
+    <div class="mast"><a class="brand" href="./">ATIP Popularity Index</a><a href="https://coolcode.ca/">CoolCode.ca</a><a href="https://coolcode.ca/atip/">ATIP Explorer ↗</a></div>
+    <div class="intro">
+      <div>
+        <h1>Which government records do people ask to read again?</h1>
+        <p>Once a federal office releases documents under access to information, others can ask for copies. Each request adds one to the count, even if the same person asks twice.</p>
+        <button id="jump-list" hidden>See the rankings ↓</button>
+      </div>
+      <a class="story" href="./request-patterns/"><span>One surprising example</span><strong>999 requests in one month</strong>All for a tree protection plan on a street in Port Hope. <u>See when people asked →</u></a>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <noscript><p>The rankings need JavaScript. <a href="./request-patterns/">Read two illustrated examples</a> or download the source file below.</p></noscript>
+    <section class="panel search" aria-label="Explore records">
+      <fieldset id="controls" disabled><legend class="sr">Choose a topic or a ranking</legend>
+      <div class="searchline">
+        <label>Find a subject, department or request number
+          <input id="q" type="search" maxlength="240" placeholder="Place, topic or file number">
+        </label>
+        <div class="chips" aria-label="Try a topic"><span>Try a topic</span>
+          <button data-query="unidentified flying">UFOs</button><button data-query="ransomware">Ransomware</button>
+          <button data-query="railway">Railways</button><button data-query="Halifax">Halifax</button><button data-query="study permit">Study permits</button>
+        </div>
+      </div>
+      <div class="filterline">
+        <details id="filters"><summary>Department and dates</summary>
+          <div class="controls">
+            <label>Institution <select id="org"><option value="">All institutions</option></select></label>
+            <label>First month <select id="from"></select></label>
+            <label>Last month <select id="to"></select></label>
+          </div>
+          <button id="latest">Show only the latest month</button>
+        </details>
+        <button id="reset">Start over</button>
+      </div>
+      <label class="compact-sort">Show first
+        <select id="compact-sort"><option value="popular">Most requests overall</option><option value="months">Most months with requests</option><option value="peak">Most in one month</option><option value="recent">Latest reports first</option></select>
+      </label>
+      <div class="sorts" role="group" aria-label="Rank records by">
+        <button data-rank="popular" aria-pressed="true">Most requests overall</button>
+        <button data-rank="months" aria-pressed="false">Most months with requests</button>
+        <button data-rank="peak" aria-pressed="false">Most in one month</button>
+        <button data-rank="recent" aria-pressed="false">Latest reports first</button>
+      </div>
+    </fieldset></section>
+
+    <p id="message" role="status">Loading federal request counts…</p>
+    <section id="picked" class="panel" hidden aria-label="Selected records">
+      <p id="selection" role="status"></p>
+      <button id="clear-pair">Cancel comparison</button>
+    </section>
+    <section class="panel" id="patterns" hidden aria-labelledby="pattern-heading">
+      <p class="eyebrow" id="period"></p>
+      <h2 id="pattern-heading">When did people ask for each record?</h2>
+      <p id="insight">Read across each year. Every number counts requests for a copy in that month. Select a number to explore other records that month.</p>
+      <div class="legend" aria-label="Copy requests per month"><strong>Requests per month</strong>
+        <span class="one">1</span><span class="few">2–4</span><span class="some">5–9</span><span class="many">10–99</span><span class="burst">100+</span>
+        <span class="zero">0 reported</span><span class="absent">– No count</span></div>
+      <div class="pair" id="pair"></div>
+      <p class="limited">A dash means the file gives no count. Blank cells fall outside the chosen dates. The data cannot explain why a count changed.</p>
+      <div class="actions"><button id="jump-ranking">Back to the list ↓</button><a id="pair-link">Link to this comparison</a></div>
+    </section>
+    <section id="ranking" hidden aria-labelledby="rank-heading">
+      <p class="eyebrow" id="rank-period"></p><h2 id="rank-heading"></h2>
+      <p id="scale"></p>
+      <button id="edit-search">Change search or ranking ↑</button>
+      <div class="listmeta"><span id="status"></span><a id="share" href="./">Link to this list</a></div>
+      <ol id="results"></ol>
+      <nav id="pagination" aria-label="Result pages" hidden><button id="previous" type="button">← Previous</button><span id="page"></span><button id="next" type="button">Next →</button></nav>
+      <details class="panel"><summary>How concentrated were these requests?</summary><p id="concentration"></p></details>
+    </section>
+    <section class="metrics" aria-label="Full archive totals">
+      <div><strong id="metric-requests">—</strong><span>Copy requests in full archive</span></div>
+      <div><strong id="metric-packages">—</strong><span>Distinct released records</span></div>
+      <div><strong id="metric-period">—</strong><span>Reporting months</span></div>
+    </section>
+    <aside class="panel notes"><h2>What can I learn here?</h2>
+      <p>Each row represents documents released together in response to one original access request. Open the title to read the government’s summary and see the monthly copy counts. The official listing can help you request the documents themselves.</p>
+      <p>The months tell you when people asked for copies. The documents may be much older. A request count cannot tell you how many different people asked, whether copies arrived, or why a record drew attention. Records missing from this federal dataset may still exist.</p>
+      <p>Search checks the English and French summaries, institutions, identifiers and short titles. Use quotation marks for a phrase. Equal scores can continue on the next page.</p>
+      <p id="source-dates">Snapshot information loads with the data.</p>
+      <a href="https://open.canada.ca/data/en/dataset/2916fad5-ebcc-4c86-b0f3-4f619b29f412/resource/e664cf3d-6cb7-4aaa-adfa-e459c2552e3e">Treasury Board data and definitions ↗</a>
+    </aside>
+  </main>
+  <footer><div class="wrap">By Jeffrey Dyer · No account · No tracking · Official sources<br>Treasury Board of Canada Secretariat. Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>. <a href="https://github.com/jsdyer/atip/tree/main/merged/atippopularity">Source code ↗</a> <a href="https://coolcode.ca/report/?tool=atip" referrerpolicy="no-referrer">Report an issue</a></div></footer>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="dialog-head"><h2 id="detail-title">Request details</h2><form method="dialog"><button>Close</button></form></div>
+    <div id="detail-body"></div>
+  </dialog>
+</body>
+</html>

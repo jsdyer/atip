@@ -1,7 +1,7 @@
 {
   "id": "atip",
   "title": "ATIP Records Explorer",
-  "description": "Find released records, request copies, or draft an access request.",
+  "description": "Find released federal records, compare monthly copy requests and draft an access request.",
   "category": "explorers",
   "tags": [
     "foi",
@@ -9,7 +9,12 @@
     "of",
     "information",
     "open",
-    "government"
+    "government",
+    "ATIP",
+    "access to information",
+    "popular requests",
+    "informal requests",
+    "request history"
   ],
   "icon": "files",
   "url": "/atip/",
@@ -18,7 +23,18 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Federal departments publish summaries of completed access-to-information requests in English and French.",
+    "detail": "Search completed federal access requests in English and French. A separate report counts informal requests for copies by month.",
     "cadence": "Daily"
-  }
+  },
+  "project_sitemap": true,
+  "use_cases": [
+    {
+      "path": "atippopularity/",
+      "title": "Compare monthly requests for previously released federal records"
+    },
+    {
+      "path": "atippopularity/request-patterns/",
+      "title": "Compare a one-month surge with years of repeat ATIP requests"
+    }
+  ]
 }

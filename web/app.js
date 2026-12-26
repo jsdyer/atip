@@ -39,6 +39,7 @@ let pendingRecord = initialFilters.get("record");
 let results = { rows: [], total: 0, suggestions: [] };
 let institutionTitles = new Map();
 let snapshotDate = '';
+let copyMonths = [];
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -299,6 +300,8 @@ function toggleSaved(row) {
   // Save a fresh public copy so a later bookmark never restores private details.
   const clean = {...row};
   delete clean.copyLog;
+  // A later edition can have different month indexes or corrected counts.
+  delete clean.repeat;
   saved = exists ? saved.filter(item => recordKey(item) !== key) : [...saved, clean];
   persistSaved();
   updateSavedCount();
@@ -325,6 +328,27 @@ function renderSaveButton(row) {
   return save;
 }
 
+function copyHistory([uid, total, series]) {
+  const panel = element("details", undefined, "copy-history");
+  const periods = series.length / 2;
+  panel.append(element("summary", `${number.format(total)} copy request${total === 1 ? "" : "s"} · ${periods} month${periods === 1 ? "" : "s"} reported`));
+  const list = element("ul");
+  for (let i = 0; i < series.length; i += 2) {
+    const date = copyMonths[series[i]];
+    const [year, month] = date.split("-").map(Number);
+    const item = element("li");
+    const link = element("a", dateLabel(year, month));
+    link.href = "./atippopularity/#" + new URLSearchParams({ from: date, to: date });
+    link.title = "Explore all packages that month";
+    item.append(link, element("strong", number.format(series[i + 1])));
+    list.append(item);
+  }
+  const link = element("a", "Open this package in the ATIP Popularity Index");
+  link.href = "./atippopularity/#" + new URLSearchParams({ record: uid });
+  panel.append(element("p", "One person can request several copies. Only months with published counts appear here."), list, link);
+  return panel;
+}
+
 function renderRecord(row) {
   const card = element("article", undefined, "result-card");
   const header = element("div", undefined, "card-top");
@@ -349,6 +373,7 @@ function renderRecord(row) {
     }
     card.append(note);
   }
+  if (row.repeat && copyMonths.length) card.append(copyHistory(row.repeat));
   card.append(footer);
   if (showingSaved) card.append(copyPanel(row));
   return card;
@@ -386,6 +411,7 @@ function openRecord(row) {
   const blocks = $("language").value === "fr"
     ? [element("h3", "Résumé officiel"), french, element("h3", "Official summary"), english]
     : [element("h3", "Official summary"), english, element("h3", "Résumé officiel"), french];
+  if (row.repeat && copyMonths.length) blocks.unshift(copyHistory(row.repeat));
   if (evidence(row)) blocks.push(element("strong", evidenceLabel(row)));
   if (row.comments_en) blocks.push(element("h3", "Dataset comment"), element("p", row.comments_en));
   if (row.comments_fr) blocks.push(element("h3", "Commentaire"), element("p", row.comments_fr));
@@ -456,6 +482,12 @@ function renderResults() {
   $("result-kicker").textContent = showingSaved ? "RESEARCH SHORTLIST" : "COMPLETED REQUESTS";
   $("result-title").textContent = showingSaved ? "Saved records" : (query.value.trim() ? "Search results" : "Browse the archive");
   $("sort-label").hidden = showingSaved;
+  const ranked = !showingSaved && $("sort").value === "copies" && copyMonths.length > 0;
+  $("copy-coverage").hidden = !ranked;
+  if (ranked) {
+    $("result-title").textContent = "Most requested again";
+    $("copy-matches").textContent = `${number.format(results.withCounts || 0)} of ${number.format(results.total)} summaries have copy counts.`;
+  }
   const facets = $("institution-facets");
   facets.replaceChildren();
   if (!showingSaved && query.value.trim() && !$("institution").value && results.facets?.institutions?.length) {
@@ -527,7 +559,7 @@ function serializeSearch() {
 function fitExamples() {
   const examples = document.querySelector(".finds");
   if (examples && !pendingRecord) {
-    examples.open = !query.value.trim() && filterIds.every(id => !$(id).value);
+    examples.open = $("sort").value !== "copies" && !query.value.trim() && filterIds.every(id => !$(id).value);
   }
 }
 
@@ -558,6 +590,7 @@ function showSearchResults() {
 // the previous query under the new search heading or page number.
 function clearSearchPage() {
   $("copy-log").hidden = true;
+  $("copy-coverage").hidden = true;
   if (!storageBlocked) $("save-status").textContent = "";
   results = {rows: [], total: 0, suggestions: []};
   $("result-kicker").textContent = "COMPLETED REQUESTS";
@@ -592,6 +625,11 @@ function option(select, value, label) {
 
 function configure(meta) {
   snapshotDate = meta.generatedAtUtc || '';
+  copyMonths = meta.repeatRequests?.months || [];
+  if (copyMonths.length) {
+    const label = date => dateLabel(...date.split("-").map(Number));
+    $("copy-dates").textContent = `from ${label(copyMonths[0])} through ${label(copyMonths.at(-1))}`;
+  }
   $("dataset-count").textContent = number.format(meta.total);
   const distinct = new Map();
   for (const item of meta.institutions) if (!distinct.has(item[0])) distinct.set(item[0], item);
@@ -661,6 +699,12 @@ for (const link of document.querySelectorAll(".find-grid a")) {
   });
 }
 query.addEventListener("input", () => { pendingRecord = null; scheduleSearch(); });
+$("rank-copies").addEventListener("click", () => {
+  pendingRecord = null;
+  $("sort").value = "copies";
+  if (!institutionTitles.size) initialFilters.set("sort", "copies");
+  showSearchResults();
+});
 $("search-form").addEventListener("submit", event => { event.preventDefault(); showSearchResults(); });
 $("clear-query").addEventListener("click", () => { query.value = ""; query.focus(); scheduleSearch(); });
 for (const id of [...filterIds, "sort"]) $(id).addEventListener("change", () => scheduleSearch());

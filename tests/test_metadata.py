@@ -25,6 +25,11 @@ class DatasetTests(unittest.TestCase):
             self.assertIn('id="dataset"', page)
             self.assertIn("1 completed federal request summaries", page)
             self.assertTrue((root / "site/data/rows-2021-2022.json.gz").is_file())
+            nested = root / "site/atippopularity"
+            self.assertTrue((nested / "data/manifest.json").is_file())
+            self.assertIn('data-tool-id="atippopularity"', (nested / "index.html").read_text())
+            self.assertIn("https://coolcode.ca/atip/atippopularity/request-patterns/",
+                          (root / "site/sitemap.xml").read_text())
 
     def test_archive_finds_follow_available_records(self):
         institutions = [['tc', 'Transport Canada']]

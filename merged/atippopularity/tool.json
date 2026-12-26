@@ -1,0 +1,33 @@
+{
+  "id": "atippopularity",
+  "title": "The ATIP Popularity Index",
+  "description": "See which federal records people ask to read again. Pick a topic, read the original request summary and explore monthly copy counts.",
+  "category": "explorers",
+  "tags": [
+    "ati",
+    "foi",
+    "statistics",
+    "informal",
+    "ATIP",
+    "access to information",
+    "popular requests",
+    "request history"
+  ],
+  "icon": "list-ordered",
+  "url": "/atip/atippopularity/",
+  "source": "https://github.com/jsdyer/atip/tree/main/merged/atippopularity",
+  "hosting": "project",
+  "access": "browser",
+  "data_info": {
+    "mode": "snapshot",
+    "detail": "Treasury Board records how often people request copies of previously released access-to-information packages.",
+    "cadence": "Daily"
+  },
+  "project_sitemap": true,
+  "use_cases": [
+    {
+      "path": "request-patterns/",
+      "title": "Compare a one-month surge with years of repeat ATIP requests"
+    }
+  ]
+}

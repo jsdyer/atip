@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'web/**'
+      - 'merged/atippopularity/**'
       - 'tests/**'
       - 'scripts/**'
       - 'tool.json'
@@ -36,6 +37,14 @@ jobs:
           python3 scripts/build.py "$RUNNER_TEMP/ati-all.csv"
           test -s dist/index.html
           test -s dist/data/manifest.json
+          test -s dist/atippopularity/index.html
+          test -s dist/atippopularity/request-patterns/index.html
+          test -s dist/atippopularity/data/manifest.json
+      - name: Test the copy-request index
+        working-directory: merged/atippopularity
+        run: |
+          node --test tests/*.test.mjs
+          python3 -m unittest discover -s tests -v
       - name: Test application logic
         run: node --test tests/*.test.mjs
       - name: Test snapshot metadata

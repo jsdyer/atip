@@ -208,3 +208,16 @@ dialog::backdrop { background: #14263ec2; }
   section.filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   section.filters label:nth-child(5) { grid-column: 1 / -1; }
 }
+
+.copy-links { display:flex; gap:.55rem 1.15rem; align-items:center; flex-wrap:wrap; margin-top:.8rem; font-size:.88rem; }
+#sort-label { flex-basis: 182px; }
+#copy-coverage, .copy-history[open] { padding:.75rem 1rem; background:var(--soft); border-radius:7px; }
+#copy-coverage, .copy-history { margin-bottom:1rem; font-size:.9rem; }
+#copy-coverage p, .copy-history p { margin:.25rem 0 .45rem; }
+.copy-history summary { color:var(--accent); cursor:pointer; font-weight:650; }
+.copy-history ul { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr)); gap:.4rem; padding:0; margin:.5rem 0; }
+.copy-history li { display:flex; justify-content:space-between; gap:.5rem; background:var(--panel); padding:.4rem .6rem; border-radius:4px; font-variant-numeric:tabular-nums; }
+@media (max-width: 530px) {
+  .result-head { flex-direction:column; gap:.4rem; align-items:stretch; }
+  #sort-label { flex-basis:auto; }
+}

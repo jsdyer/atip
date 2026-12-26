@@ -17,9 +17,12 @@ def publish_institutions(output, tool, metadata, groups):
     outcomes = defaultdict(Counter)
     months = defaultdict(set)
     names = {}
+    with_counts = set()
     for rows in groups.values():
         for row in rows:
             code, english, french, _ = metadata["institutions"][row[0]]
+            if len(row) > 10:
+                with_counts.add(code)
             month = row[1]
             years[code][month // 100] += 1
             months[code].add(month)
@@ -42,6 +45,8 @@ def publish_institutions(output, tool, metadata, groups):
                  f"with reported completion months from {first_label} through {last_label}.")
         query = urlencode({"institution": code})
         body = '<p>' + link(tool["url"] + "#" + query, "Search these summaries and find a released record") + '</p>'
+        if code in with_counts:
+            body += '<p>' + link(tool["url"] + "atippopularity/#" + query, "Compare monthly copy requests for this institution") + '</p>'
         if english and french and english != french:
             body += '<p lang="fr">' + escape(french) + '</p>'
         rows = [(year, f"{n:,}") for year, n in sorted(counts.items(), reverse=True)]
